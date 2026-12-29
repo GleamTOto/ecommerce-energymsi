@@ -69,6 +69,22 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
     }
   }, [guestDetails, guestPayload, hasItems, itemsPayload, push, status, userId])
 
+  useEffect(() => {
+    if (!buttonData || document.querySelector('script[data-bold-library="true"]')) return
+
+    const library = document.createElement("script")
+    library.src = BOLD_LIBRARY_URL
+    library.async = true
+    library.dataset.boldLibrary = "true"
+    library.onload = () => {
+      library.dataset.boldLoaded = "true"
+    }
+    library.onerror = () => {
+      toast.error("No fue posible cargar Bold")
+    }
+    document.head.appendChild(library)
+  }, [buttonData])
+
   return (
     <div className="flex min-h-12 items-center justify-center">
       {status !== "loading" && !userId && !guestDetails && (
@@ -79,8 +95,6 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
       {isLoading || isPreparing ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Cargando Bold" /> : null}
       {buttonData ? (
         <script
-          src={BOLD_LIBRARY_URL}
-          async
           data-bold-button="dark-M"
           data-order-id={buttonData.orderId}
           data-amount={buttonData.amount}

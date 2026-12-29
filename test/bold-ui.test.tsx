@@ -28,7 +28,7 @@ describe("Bold UI", () => {
     expect(button).toHaveAttribute("data-api-key", "identity")
     expect(button).toHaveAttribute("data-integrity-signature", "sig")
     expect(button).toHaveAttribute("data-redirection-url", "https://shop.example/result")
-    expect(button).toHaveAttribute("src", "https://checkout.bold.co/library/boldPaymentButton.js")
+    expect(document.querySelector('script[data-bold-library="true"]')).toHaveAttribute("src", "https://checkout.bold.co/library/boldPaymentButton.js")
   })
   it("shows a recoverable error without navigating when preparation fails", async () => {
     fetchMock.mockRejectedValueOnce(new Error("Preparation failed"))
