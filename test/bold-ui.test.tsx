@@ -28,9 +28,7 @@ describe("Bold UI", () => {
     expect(button).toHaveAttribute("data-api-key", "identity")
     expect(button).toHaveAttribute("data-integrity-signature", "sig")
     expect(button).toHaveAttribute("data-redirection-url", "https://shop.example/result")
-    const script = document.querySelector<HTMLScriptElement>('script[data-bold-library="true"]')
-    expect(script).toHaveAttribute("src", "https://checkout.bold.co/library/boldPaymentButton.js")
-    expect(document.querySelectorAll('script[data-bold-library="true"]')).toHaveLength(1)
+    expect(button).toHaveAttribute("src", "https://checkout.bold.co/library/boldPaymentButton.js")
   })
   it("shows a recoverable error without navigating when preparation fails", async () => {
     fetchMock.mockRejectedValueOnce(new Error("Preparation failed"))
@@ -38,19 +36,6 @@ describe("Bold UI", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Preparation failed"))
     expect(push).not.toHaveBeenCalled()
       expect(document.querySelector("script[data-bold-button]")).not.toBeInTheDocument()
-  })
-  it("reuses an already-loaded shared Bold script on repeated renders", async () => {
-    const script = document.createElement("script")
-    script.dataset.boldLibrary = "true"
-    script.dataset.boldLoaded = "true"
-    script.src = "https://checkout.bold.co/library/boldPaymentButton.js"
-    document.head.appendChild(script)
-    const first = render(<BoldCheckoutButton />)
-    await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
-    first.unmount()
-    render(<BoldCheckoutButton />)
-    await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
-    expect(document.querySelectorAll('script[data-bold-library="true"]')).toHaveLength(1)
   })
   it("renders an approved result only after the reference is verified", async () => {
     fetchMock.mockImplementation((input: string) => input.startsWith("/api/checkout/bold/result")

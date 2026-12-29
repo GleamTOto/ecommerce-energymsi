@@ -26,39 +26,7 @@ export function BoldCheckoutButton() {
     redirectionUrl: string
   } | null>(null)
   const [isPreparing, setIsPreparing] = useState(false)
-  const scriptPromise = useRef<Promise<void> | null>(null)
   const preparationStarted = useRef(false)
-
-  useEffect(() => {
-    if (!buttonData || scriptPromise.current) return
-    scriptPromise.current = new Promise<void>((resolve, reject) => {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-bold-library="true"]')
-      if (existing) {
-        if (existing.dataset.boldLoaded === "true") {
-          resolve()
-          return
-        }
-        existing.addEventListener("load", () => resolve(), { once: true })
-        existing.addEventListener("error", () => reject(new Error("No fue posible cargar Bold")), { once: true })
-        return
-      }
-      const script = document.createElement("script")
-      script.src = BOLD_LIBRARY_URL
-      script.async = true
-      script.dataset.boldLibrary = "true"
-      script.onload = () => {
-        script.dataset.boldLoaded = "true"
-        resolve()
-      }
-      script.onerror = () => reject(new Error("No fue posible cargar Bold"))
-      document.head.appendChild(script)
-    })
-    scriptPromise.current.catch((error) => {
-      scriptPromise.current = null
-      setButtonData(null)
-      toast.error(error instanceof Error ? error.message : "No fue posible cargar Bold")
-    })
-  }, [buttonData])
 
   useEffect(() => {
     if (status !== "authenticated" || !userId || !hasItems || preparationStarted.current) return
@@ -102,6 +70,8 @@ export function BoldCheckoutButton() {
       {isLoading || isPreparing ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Cargando Bold" /> : null}
       {buttonData ? (
         <script
+          src={BOLD_LIBRARY_URL}
+          async
           data-bold-button="dark-M"
           data-order-id={buttonData.orderId}
           data-amount={buttonData.amount}
