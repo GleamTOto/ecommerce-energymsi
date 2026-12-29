@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const push = vi.fn()
@@ -19,9 +19,8 @@ beforeEach(() => { resultQuery = "bold-tx-status=approved&bold-order-id=LNK_VALI
 describe("Bold UI", () => {
   it("prepares the button and loads Bold's script once", async () => {
     render(<BoldCheckoutButton />)
-    fireEvent.click(screen.getByRole("button", { name: /pagar con bold/i }))
-      await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
-     const button = document.querySelector<HTMLScriptElement>("script[data-bold-button]")
+    await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
+    const button = document.querySelector<HTMLScriptElement>("script[data-bold-button]")
      expect(button).toHaveAttribute("data-bold-button", "dark-M")
     expect(button).toHaveAttribute("data-order-id", "LNK_ABC12345")
     expect(button).toHaveAttribute("data-amount", "1000")
@@ -36,7 +35,6 @@ describe("Bold UI", () => {
   it("shows a recoverable error without navigating when preparation fails", async () => {
     fetchMock.mockRejectedValueOnce(new Error("Preparation failed"))
     render(<BoldCheckoutButton />)
-    fireEvent.click(screen.getByRole("button", { name: /pagar con bold/i }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Preparation failed"))
     expect(push).not.toHaveBeenCalled()
       expect(document.querySelector("script[data-bold-button]")).not.toBeInTheDocument()
@@ -48,12 +46,10 @@ describe("Bold UI", () => {
     script.src = "https://checkout.bold.co/library/boldPaymentButton.js"
     document.head.appendChild(script)
     const first = render(<BoldCheckoutButton />)
-    fireEvent.click(screen.getByRole("button", { name: /pagar con bold/i }))
-      await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
+    await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
     first.unmount()
     render(<BoldCheckoutButton />)
-    fireEvent.click(screen.getByRole("button", { name: /pagar con bold/i }))
-      await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
+    await waitFor(() => expect(document.querySelector("script[data-bold-button]")).toBeInTheDocument())
     expect(document.querySelectorAll('script[data-bold-library="true"]')).toHaveLength(1)
   })
   it("renders an approved result only after the reference is verified", async () => {
