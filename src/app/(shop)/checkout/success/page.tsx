@@ -1,36 +1,56 @@
 "use client"
 
-import { useEffect } from "react"
 import Link from "next/link"
-import { CheckCircle, MessageCircle, ArrowRight } from "lucide-react"
+import { useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useState } from "react"
+import { CheckCircle, ShieldCheck, ArrowRight, CircleAlert, Clock3 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useCartStore } from "@/stores/cart-store"
 
-export default function CheckoutSuccessPage() {
-  const clearCart = useCartStore((state) => state.clearCart)
+function CheckoutSuccessContent() {
+  const searchParams = useSearchParams()
+  const status = searchParams.get("bold-tx-status")?.toLowerCase()
+  const reference = searchParams.get("bold-order-id")
+  const validReference = typeof reference === "string" && /^LNK_[A-Z0-9_-]{8,100}$/.test(reference)
+  const [verifiedStatus, setVerifiedStatus] = useState<string | null>(null)
 
   useEffect(() => {
-    clearCart()
-  }, [clearCart])
+    if (!validReference || !reference) return
+    let cancelled = false
+    fetch(`/api/checkout/bold/result?bold-order-id=${encodeURIComponent(reference)}`)
+      .then(async (response) => (response.ok ? (await response.json()) as { paymentStatus?: string } : null))
+      .then((result) => {
+        if (!cancelled) setVerifiedStatus(result?.paymentStatus?.toLowerCase() ?? "unknown")
+      })
+      .catch(() => {
+        if (!cancelled) setVerifiedStatus("unknown")
+      })
+    return () => { cancelled = true }
+  }, [reference, validReference])
 
+  const approved = status === "approved"
+  const verifiedApproval = approved && verifiedStatus === "approved"
+  const effectiveStatus = verifiedApproval ? "approved" : approved ? "pending" : status
+  const knownStatus = effectiveStatus === "approved" || effectiveStatus === "rejected" || effectiveStatus === "abandoned" || effectiveStatus === "pending" || effectiveStatus === "invalid-amount"
+  const title = effectiveStatus === "approved" ? "Pago recibido" : effectiveStatus === "rejected" ? "Pago rechazado" : effectiveStatus === "abandoned" ? "Pago abandonado" : effectiveStatus === "invalid-amount" ? "Monto inválido" : "Pago pendiente de verificación"
+  const Icon = effectiveStatus === "approved" ? CheckCircle : effectiveStatus === "pending" ? Clock3 : effectiveStatus && knownStatus ? CircleAlert : ShieldCheck
   return (
     <div className="container max-w-lg py-12">
       <Card className="text-center">
         <CardHeader className="pb-4">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-            <CheckCircle className="h-10 w-10 text-green-600" />
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+            <Icon className="h-10 w-10 text-primary" />
           </div>
-          <CardTitle className="text-2xl">Pedido enviado</CardTitle>
+          <CardTitle className="text-2xl">{title}</CardTitle>
           <CardDescription>
-            Te contactaremos por WhatsApp para confirmar tu pedido.
+            {knownStatus && validReference ? "Recibimos tu regreso desde Bold. La confirmación final depende del webhook de pago." : "No pudimos validar el estado informado por Bold. No se ha confirmado ningún pago."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="rounded-lg bg-muted p-4">
             <div className="flex items-center justify-center gap-2 text-sm">
-              <MessageCircle className="h-4 w-4" />
-              <span>Recibiras una respuesta por WhatsApp pronto</span>
+              <ShieldCheck className="h-4 w-4" />
+              <span>El regreso del navegador no confirma el pago; espera la confirmación del webhook.</span>
             </div>
           </div>
 
@@ -50,5 +70,13 @@ export default function CheckoutSuccessPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function CheckoutSuccessPage() {
+  return (
+    <Suspense fallback={<div className="container max-w-lg py-12" />}>
+      <CheckoutSuccessContent />
+    </Suspense>
   )
 }

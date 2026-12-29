@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { Suspense, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
@@ -42,10 +42,12 @@ const departments = [
   "Puno", "San Martin", "Tacna", "Tumbes", "Ucayali",
 ]
 
-export default function NewAddressPage() {
+function NewAddressForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { createAddress } = useUserStore()
   const [saving, setSaving] = useState(false)
+  const returnTo = searchParams.get("returnTo") === "/cart" ? "/cart" : "/profile/addresses"
 
   const {
     register,
@@ -64,7 +66,7 @@ export default function NewAddressPage() {
     setSaving(true)
     try {
       await createAddress(data)
-      router.push("/profile/addresses")
+      router.push(returnTo)
     } catch (error) {
       console.error("Error creating address:", error)
     } finally {
@@ -85,6 +87,11 @@ export default function NewAddressPage() {
           <p className="text-muted-foreground">
             Agrega una nueva direccion de envio
           </p>
+          {returnTo === "/cart" && (
+            <p className="text-sm text-muted-foreground">
+              Necesitas una direccion de envio para continuar con el pago.
+            </p>
+          )}
         </div>
       </div>
 
@@ -219,5 +226,13 @@ export default function NewAddressPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function NewAddressPage() {
+  return (
+    <Suspense fallback={<div>Cargando...</div>}>
+      <NewAddressForm />
+    </Suspense>
   )
 }
