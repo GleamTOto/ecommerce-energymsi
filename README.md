@@ -145,38 +145,31 @@ src/
 └── types/               # Tipos TypeScript
 ```
 
-## Re-enable Stripe (Restore Payment Gateway)
+## Bold payment links
 
-The current checkout uses WhatsApp as a temporary payment channel. To restore Stripe:
+The active checkout creates a server-priced COP payment link through Bold. Configure
+`BOLD_IDENTITY_KEY`, `BOLD_SECRET_KEY`, and the public HTTPS `BOLD_CALLBACK_URL` in
+`.env`; never expose the first two variables to the browser. Use separate Bold
+sandbox and production credentials and callback URLs. Register the Bold webhook as:
 
-1. Uncomment Stripe env vars in `.env`:
-   ```bash
-   STRIPE_SECRET_KEY=sk_test_...
-   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
-   ```
+```text
+POST https://your-domain.example/api/webhook/bold
+```
 
-2. Restore `StripeCheckoutButton` import in `src/components/cart/CartSummary.tsx`:
-   ```tsx
-   import { StripeCheckoutButton } from "./StripeCheckoutButton"
-   ```
-   And replace `<WhatsAppCheckoutButton />` with `<StripeCheckoutButton />`.
+The webhook verifies the raw request body by Base64 encoding it and calculating the
+HMAC-SHA256 hex digest with `BOLD_SECRET_KEY`. Only `SALE_APPROVED` and
+`SALE_REJECTED` update pending orders; the client redirect alone does not confirm a
+payment.
 
-3. Restore the deleted files from git history:
-   ```bash
-   git revert <commit-hash>
-   ```
-   Or manually restore:
-   - `src/components/cart/StripeCheckoutButton.tsx`
-   - `src/app/(shop)/checkout/page.tsx`
-   - `src/app/(shop)/checkout/cancel/page.tsx`
-   - `src/components/checkout/PaymentForm.tsx`
+The cart may also show an independent manual QR option when all three
+`NEXT_PUBLIC_PAYMENT_QR_*` variables are configured. Prefer an image stored locally
+under `public/` (for example, set `NEXT_PUBLIC_PAYMENT_QR_IMAGE_URL=/payment-qr.png`)
+instead of an untrusted remote image URL. QR payments are reviewed manually and do
+not confirm orders automatically.
 
-4. Remove `src/components/cart/WhatsAppCheckoutButton.tsx` and `src/lib/whatsapp-message.ts`.
-
-5. Restore footer text in `CartSummary.tsx` to:
-   ```
-   Pago seguro con Stripe. Impuestos incluidos.
-   ```
+After changing `prisma/schema.prisma`, apply the Bold migration in each intended
+environment with the normal Prisma migration process. This repository does not run
+database migrations automatically during payment requests.
 
 ## Documentación
 

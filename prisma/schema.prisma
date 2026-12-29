@@ -180,6 +180,11 @@ model Order {
   total           Decimal     @db.Decimal(12, 2)
   paymentMethod   String
   stripeSessionId String?
+  paymentStatus   String?
+  boldPaymentLink String?   @unique
+  boldPaymentId   String?     @unique
+  boldPaymentAmount Decimal? @db.Decimal(12, 2)
+  boldPaymentCurrency String?
   notes           String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt

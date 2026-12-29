@@ -3,7 +3,8 @@
 import { Truck } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 import { CartItem } from "@/types"
-import { WhatsAppCheckoutButton } from "./WhatsAppCheckoutButton"
+import { BoldCheckoutButton } from "./BoldCheckoutButton"
+import { ManualQrPayment } from "./ManualQrPayment"
 import { formatCOP } from "@/lib/format-currency"
 
 interface CartSummaryProps {
@@ -50,11 +51,12 @@ export function CartSummary({ items }: CartSummaryProps) {
       </div>
 
       <div className="mt-6">
-        <WhatsAppCheckoutButton />
+        <BoldCheckoutButton />
+        <ManualQrPayment />
       </div>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        Pedido via WhatsApp. Te contactaremos para confirmar.
+        La confirmación del pago se procesa mediante el webhook de Bold.
       </p>
     </div>
   )
