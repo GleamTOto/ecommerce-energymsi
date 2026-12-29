@@ -33,9 +33,9 @@ describe("Bold preparation route", () => {
     prisma.product.findMany.mockResolvedValueOnce([{ id: "p1", name: "GPU", price: 100_000, stock: 0 }])
     expect((await POST(request({ items: [{ id: "p1", quantity: 1 }] }))).status).toBe(409)
   })
-  it("requires an address and derives shipping from authoritative prices", async () => {
+  it("allows checkout without an address and derives shipping from authoritative prices", async () => {
     prisma.address.findFirst.mockResolvedValueOnce(null)
-    expect((await POST(request({ items: [{ id: "p1", quantity: 1 }] }))).status).toBe(409)
+    expect((await POST(request({ items: [{ id: "p1", quantity: 1 }] }))).status).toBe(200)
     const response = await POST(request({ items: [{ id: "p1", quantity: 1 }], total: 1 }))
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ amount: 115_000, currency: "COP" })

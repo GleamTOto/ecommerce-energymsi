@@ -1,10 +1,8 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
-import Link from "next/link"
 import { toast } from "sonner"
 import { useCartStore } from "@/stores/cart-store"
 import type { GuestCheckoutDetails } from "@/lib/bold"
@@ -14,7 +12,6 @@ const BOLD_LIBRARY_URL = "https://checkout.bold.co/library/boldPaymentButton.js"
 export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheckoutDetails | null }) {
   const items = useCartStore((state) => state.items)
   const { data: session, status } = useSession()
-  const { push } = useRouter()
   const isLoading = status === "loading"
   const userId = session?.user?.id
   const itemsPayload = JSON.stringify(items.map((item) => ({ id: item.product.id, quantity: item.quantity })))
@@ -45,7 +42,7 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
   const preparationStarted = useRef(false)
 
   useEffect(() => {
-    if (!hasItems || (!userId && !guestDetails) || (status === "loading") || preparationStarted.current) return
+    if (!hasItems || status === "loading" || preparationStarted.current) return
     preparationStarted.current = true
     let cancelled = false
 
@@ -61,11 +58,7 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
           }),
         })
         const data = (await response.json()) as { orderId?: unknown; amount?: unknown; currency?: unknown; identityKey?: unknown; integritySignature?: unknown; redirectionUrl?: unknown; customerData?: unknown; billingAddress?: unknown; error?: unknown; code?: unknown }
-        if (response.status === 409 && data.code === "ADDRESS_REQUIRED") {
-          push("/profile/addresses/new?returnTo=%2Fcart")
-          return
-        }
-        if (!response.ok || typeof data.orderId !== "string" || typeof data.amount !== "number" || data.currency !== "COP" || typeof data.identityKey !== "string" || typeof data.integritySignature !== "string" || typeof data.redirectionUrl !== "string" || !data.customerData || !data.billingAddress) {
+        if (!response.ok || typeof data.orderId !== "string" || typeof data.amount !== "number" || data.currency !== "COP" || typeof data.identityKey !== "string" || typeof data.integritySignature !== "string" || typeof data.redirectionUrl !== "string") {
           throw new Error(typeof data.error === "string" ? data.error : "No fue posible iniciar el pago")
         }
         if (!cancelled) setButtonData(data as NonNullable<typeof buttonData>)
@@ -80,7 +73,7 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
     return () => {
       cancelled = true
     }
-  }, [guestDetails, guestPayload, hasItems, itemsPayload, push, status, userId])
+  }, [guestDetails, guestPayload, hasItems, itemsPayload, status, userId])
 
   useEffect(() => {
     if (!buttonData || document.querySelector('script[data-bold-library="true"]')) return
@@ -100,11 +93,6 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
 
   return (
     <div className="flex min-h-12 items-center justify-center">
-      {status !== "loading" && !userId && !guestDetails && (
-        <Link href="/checkout/guest" className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline">
-          Continuar como invitado
-        </Link>
-      )}
       {isLoading || isPreparing ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Cargando Bold" /> : null}
       {buttonData ? (
         <script
@@ -115,8 +103,8 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
           data-api-key={buttonData.identityKey}
           data-integrity-signature={buttonData.integritySignature}
           data-redirection-url={buttonData.redirectionUrl}
-          data-customer-data={JSON.stringify(buttonData.customerData)}
-          data-billing-address={JSON.stringify(buttonData.billingAddress)}
+          {...(buttonData.customerData ? { "data-customer-data": JSON.stringify(buttonData.customerData) } : {})}
+          {...(buttonData.billingAddress ? { "data-billing-address": JSON.stringify(buttonData.billingAddress) } : {})}
         />
       ) : null}
     </div>

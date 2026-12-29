@@ -78,15 +78,14 @@ export async function POST(request: NextRequest) {
       ? await prisma.address.findFirst({ where: { userId: session.user.id }, orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }] })
       : null
     const guest = !session?.user?.id ? body.guest as GuestBody : undefined
-    if (!session?.user?.id && (!guest || !isValidGuestDetails(guest))) {
-      return errorResponse("Completa los datos de envío para continuar como invitado", 400, "GUEST_DETAILS_REQUIRED")
+    if (guest && !isValidGuestDetails(guest)) {
+      return errorResponse("Datos de invitado inválidos", 400, "INVALID_GUEST_DETAILS")
     }
     const guestDetails = guest && isValidGuestDetails(guest) ? guest : undefined
-    if (session?.user?.id && !address) return errorResponse("Agrega una dirección de envío antes de pagar", 409, "ADDRESS_REQUIRED")
 
     const orderNumber = `ORD-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`
     const reference = `LNK_${randomUUID().replaceAll("-", "").slice(0, 24).toUpperCase()}`
-    guestAccessToken = guestDetails ? createGuestAccessToken() : undefined
+    guestAccessToken = !session?.user?.id ? createGuestAccessToken() : undefined
 
     const order = await prisma.$transaction(async (transaction) => {
       const snapshot = address && session?.user?.id
@@ -118,15 +117,17 @@ export async function POST(request: NextRequest) {
           boldPaymentAmount: total,
           boldPaymentCurrency: "COP",
           ...(session?.user?.id
-            ? { userId: session.user.id, addressId: snapshot!.id }
+            ? { userId: session.user.id, ...(snapshot ? { addressId: snapshot.id } : {}) }
             : {
-                guestName: guestDetails!.name.trim(),
-                guestEmail: guestDetails!.email.trim().toLowerCase(),
-                guestPhone: guestDetails!.phone.trim(),
-                guestAddress: guestDetails!.address.trim(),
-                guestCity: guestDetails!.city.trim(),
-                guestState: guestDetails!.state.trim(),
-                guestZipCode: guestDetails!.zipCode.trim(),
+                ...(guestDetails ? {
+                  guestName: guestDetails.name.trim(),
+                  guestEmail: guestDetails.email.trim().toLowerCase(),
+                  guestPhone: guestDetails.phone.trim(),
+                  guestAddress: guestDetails.address.trim(),
+                  guestCity: guestDetails.city.trim(),
+                  guestState: guestDetails.state.trim(),
+                  guestZipCode: guestDetails.zipCode.trim(),
+                } : {}),
                 guestAccessTokenHash: hashGuestAccessToken(guestAccessToken!),
               }),
           items: {
@@ -160,19 +161,23 @@ export async function POST(request: NextRequest) {
       identityKey: configuration.identityKey,
       integritySignature: createBoldIntegritySignature(reference, total),
       redirectionUrl: redirectionUrl.toString(),
-      customerData: {
-        email: checkoutEmail,
-        fullName: checkoutName,
-        phone: checkoutPhone.replace(/\D/g, "").replace(/^57(?=\d{10})/, ""),
-        dialCode: "+57",
-      },
-      billingAddress: {
-        address: checkoutAddress,
-        zipCode: checkoutZipCode,
-        city: checkoutCity,
-        state: checkoutState,
-        country: "CO",
-      },
+      ...(checkoutEmail && checkoutName ? {
+        customerData: {
+          email: checkoutEmail,
+          fullName: checkoutName,
+          phone: checkoutPhone.replace(/\D/g, "").replace(/^57(?=\d{10})/, ""),
+          dialCode: "+57" as const,
+        },
+      } : {}),
+      ...(checkoutAddress && checkoutCity && checkoutState && checkoutZipCode ? {
+        billingAddress: {
+          address: checkoutAddress,
+          zipCode: checkoutZipCode,
+          city: checkoutCity,
+          state: checkoutState,
+          country: "CO" as const,
+        },
+      } : {}),
     }
     return NextResponse.json(buttonData)
   } catch (error) {

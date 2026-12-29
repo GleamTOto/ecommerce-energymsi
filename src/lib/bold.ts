@@ -26,13 +26,13 @@ export type BoldButtonData = {
   identityKey: string
   integritySignature: string
   redirectionUrl: string
-  customerData: {
+  customerData?: {
     email: string
     fullName: string
     phone: string
     dialCode: "+57"
   }
-  billingAddress: {
+  billingAddress?: {
     address: string
     zipCode: string
     city: string
