@@ -146,6 +146,13 @@ export async function POST(request: NextRequest) {
     const configuration = getBoldButtonConfiguration()
     const redirectionUrl = new URL(configuration.redirectionUrl)
     if (guestAccessToken) redirectionUrl.searchParams.set("guest-token", guestAccessToken)
+    const checkoutName = guestDetails?.name.trim() ?? session?.user?.name ?? ""
+    const checkoutEmail = guestDetails?.email.trim().toLowerCase() ?? session?.user?.email ?? ""
+    const checkoutPhone = guestDetails?.phone.trim() ?? address?.phone ?? ""
+    const checkoutAddress = guestDetails?.address.trim() ?? address?.address ?? ""
+    const checkoutCity = guestDetails?.city.trim() ?? address?.city ?? ""
+    const checkoutState = guestDetails?.state.trim() ?? address?.state ?? ""
+    const checkoutZipCode = guestDetails?.zipCode.trim() ?? address?.zipCode ?? ""
     const buttonData: BoldButtonData = {
       orderId: reference,
       amount: total,
@@ -153,6 +160,19 @@ export async function POST(request: NextRequest) {
       identityKey: configuration.identityKey,
       integritySignature: createBoldIntegritySignature(reference, total),
       redirectionUrl: redirectionUrl.toString(),
+      customerData: {
+        email: checkoutEmail,
+        fullName: checkoutName,
+        phone: checkoutPhone.replace(/\D/g, "").replace(/^57(?=\d{10})/, ""),
+        dialCode: "+57",
+      },
+      billingAddress: {
+        address: checkoutAddress,
+        zipCode: checkoutZipCode,
+        city: checkoutCity,
+        state: checkoutState,
+        country: "CO",
+      },
     }
     return NextResponse.json(buttonData)
   } catch (error) {

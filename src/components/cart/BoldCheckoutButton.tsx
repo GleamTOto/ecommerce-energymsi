@@ -27,6 +27,19 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
     identityKey: string
     integritySignature: string
     redirectionUrl: string
+    customerData: {
+      email: string
+      fullName: string
+      phone: string
+      dialCode: "+57"
+    }
+    billingAddress: {
+      address: string
+      zipCode: string
+      city: string
+      state: string
+      country: "CO"
+    }
   } | null>(null)
   const [isPreparing, setIsPreparing] = useState(false)
   const preparationStarted = useRef(false)
@@ -47,12 +60,12 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
             ...(guestDetails && !userId ? { guest: JSON.parse(guestPayload) as GuestCheckoutDetails } : {}),
           }),
         })
-        const data = (await response.json()) as { orderId?: unknown; amount?: unknown; currency?: unknown; identityKey?: unknown; integritySignature?: unknown; redirectionUrl?: unknown; error?: unknown; code?: unknown }
+        const data = (await response.json()) as { orderId?: unknown; amount?: unknown; currency?: unknown; identityKey?: unknown; integritySignature?: unknown; redirectionUrl?: unknown; customerData?: unknown; billingAddress?: unknown; error?: unknown; code?: unknown }
         if (response.status === 409 && data.code === "ADDRESS_REQUIRED") {
           push("/profile/addresses/new?returnTo=%2Fcart")
           return
         }
-        if (!response.ok || typeof data.orderId !== "string" || typeof data.amount !== "number" || data.currency !== "COP" || typeof data.identityKey !== "string" || typeof data.integritySignature !== "string" || typeof data.redirectionUrl !== "string") {
+        if (!response.ok || typeof data.orderId !== "string" || typeof data.amount !== "number" || data.currency !== "COP" || typeof data.identityKey !== "string" || typeof data.integritySignature !== "string" || typeof data.redirectionUrl !== "string" || !data.customerData || !data.billingAddress) {
           throw new Error(typeof data.error === "string" ? data.error : "No fue posible iniciar el pago")
         }
         if (!cancelled) setButtonData(data as NonNullable<typeof buttonData>)
@@ -102,6 +115,8 @@ export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheck
           data-api-key={buttonData.identityKey}
           data-integrity-signature={buttonData.integritySignature}
           data-redirection-url={buttonData.redirectionUrl}
+          data-customer-data={JSON.stringify(buttonData.customerData)}
+          data-billing-address={JSON.stringify(buttonData.billingAddress)}
         />
       ) : null}
     </div>

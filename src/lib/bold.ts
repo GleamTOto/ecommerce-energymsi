@@ -26,6 +26,19 @@ export type BoldButtonData = {
   identityKey: string
   integritySignature: string
   redirectionUrl: string
+  customerData: {
+    email: string
+    fullName: string
+    phone: string
+    dialCode: "+57"
+  }
+  billingAddress: {
+    address: string
+    zipCode: string
+    city: string
+    state: string
+    country: "CO"
+  }
 }
 
 export type GuestCheckoutDetails = {

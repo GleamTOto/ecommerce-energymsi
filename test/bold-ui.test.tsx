@@ -15,7 +15,7 @@ vi.mock("@/components/ui/button", () => ({ Button: (props: { children: React.Rea
 import { BoldCheckoutButton } from "@/components/cart/BoldCheckoutButton"
 import CheckoutSuccessPage from "@/app/(shop)/checkout/success/page"
 
-beforeEach(() => { resultQuery = "bold-tx-status=approved&bold-order-id=LNK_VALID1234"; cleanup(); vi.clearAllMocks(); document.head.innerHTML = ""; fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ orderId: "LNK_ABC12345", amount: 1000, currency: "COP", identityKey: "identity", integritySignature: "sig", redirectionUrl: "https://shop.example/result" }) }) })
+  beforeEach(() => { resultQuery = "bold-tx-status=approved&bold-order-id=LNK_VALID1234"; cleanup(); vi.clearAllMocks(); document.head.innerHTML = ""; fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ orderId: "LNK_ABC12345", amount: 1000, currency: "COP", identityKey: "identity", integritySignature: "sig", redirectionUrl: "https://shop.example/result", customerData: { email: "ada@example.com", fullName: "Ada Lovelace", phone: "3001234567", dialCode: "+57" }, billingAddress: { address: "Calle 1 # 2-3", zipCode: "110111", city: "Bogota", state: "Cundinamarca", country: "CO" } }) }) })
 describe("Bold UI", () => {
   it("prepares the button and loads Bold's script once", async () => {
     render(<BoldCheckoutButton />)
@@ -28,6 +28,8 @@ describe("Bold UI", () => {
     expect(button).toHaveAttribute("data-api-key", "identity")
     expect(button).toHaveAttribute("data-integrity-signature", "sig")
     expect(button).toHaveAttribute("data-redirection-url", "https://shop.example/result")
+    expect(button).toHaveAttribute("data-customer-data", JSON.stringify({ email: "ada@example.com", fullName: "Ada Lovelace", phone: "3001234567", dialCode: "+57" }))
+    expect(button).toHaveAttribute("data-billing-address", JSON.stringify({ address: "Calle 1 # 2-3", zipCode: "110111", city: "Bogota", state: "Cundinamarca", country: "CO" }))
     expect(document.querySelector('script[data-bold-library="true"]')).toHaveAttribute("src", "https://checkout.bold.co/library/boldPaymentButton.js")
   })
   it("shows a recoverable error without navigating when preparation fails", async () => {
