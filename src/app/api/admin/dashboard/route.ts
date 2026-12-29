@@ -59,8 +59,8 @@ export async function GET() {
     const transformedRecentOrders = recentOrders.map((order) => ({
       id: order.id,
       orderNumber: order.orderNumber,
-      customer: order.user.name,
-      email: order.user.email,
+      customer: order.user?.name ?? order.guestName ?? "Invitado",
+      email: order.user?.email ?? order.guestEmail ?? "",
       total: Number(order.total),
       status: order.status.toLowerCase(),
       createdAt: order.createdAt.toISOString(),

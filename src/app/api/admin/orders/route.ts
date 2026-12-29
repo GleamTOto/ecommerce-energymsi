@@ -41,8 +41,8 @@ export async function GET(request: NextRequest) {
       id: order.id,
       orderNumber: order.orderNumber,
       customer: {
-        name: order.user.name,
-        email: order.user.email,
+        name: order.user?.name ?? order.guestName ?? "Invitado",
+        email: order.user?.email ?? order.guestEmail ?? "",
       },
       status: order.status.toLowerCase(),
       subtotal: Number(order.subtotal),
@@ -50,11 +50,11 @@ export async function GET(request: NextRequest) {
       total: Number(order.total),
       paymentMethod: order.paymentMethod,
       shippingAddress: {
-        name: order.address.name,
-        address: order.address.address,
-        city: order.address.city,
-        state: order.address.state,
-        zipCode: order.address.zipCode,
+        name: order.address?.name ?? order.guestName ?? "Invitado",
+        address: order.address?.address ?? order.guestAddress ?? "",
+        city: order.address?.city ?? order.guestCity ?? "",
+        state: order.address?.state ?? order.guestState ?? "",
+        zipCode: order.address?.zipCode ?? order.guestZipCode ?? "",
       },
       items: order.items.map((item) => ({
         name: item.name,

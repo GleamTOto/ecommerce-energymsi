@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ url: boldResponse.url, orderReference: order.orderNumber })
     } catch (error) {
       await prisma.order.delete({ where: { id: order.id } }).catch(() => undefined)
-      await prisma.address.delete({ where: { id: order.addressId } }).catch(() => undefined)
+      if (order.addressId) await prisma.address.delete({ where: { id: order.addressId } }).catch(() => undefined)
       console.error("Bold checkout failed", error instanceof Error ? error.message : "unknown error")
       return errorResponse("No fue posible iniciar el pago", 502)
     }

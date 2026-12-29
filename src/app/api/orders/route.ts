@@ -38,7 +38,7 @@ export async function GET() {
       notes: order.notes,
       createdAt: order.createdAt.toISOString(),
       updatedAt: order.updatedAt.toISOString(),
-      shippingAddress: `${order.address.address}, ${order.address.city}`,
+       shippingAddress: `${order.address?.address ?? order.guestAddress ?? ""}, ${order.address?.city ?? order.guestCity ?? ""}`,
       items: order.items.map((item) => ({
         productId: item.productId,
         name: item.name,

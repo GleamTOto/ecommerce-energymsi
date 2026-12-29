@@ -11,13 +11,15 @@ function CheckoutSuccessContent() {
   const searchParams = useSearchParams()
   const status = searchParams.get("bold-tx-status")?.toLowerCase()
   const reference = searchParams.get("bold-order-id")
+  const guestToken = searchParams.get("guest-token")
   const validReference = typeof reference === "string" && /^LNK_[A-Z0-9_-]{8,100}$/.test(reference)
   const [verifiedStatus, setVerifiedStatus] = useState<string | null>(null)
 
   useEffect(() => {
     if (!validReference || !reference) return
     let cancelled = false
-    fetch(`/api/checkout/bold/result?bold-order-id=${encodeURIComponent(reference)}`)
+    const tokenQuery = guestToken ? `&guest-token=${encodeURIComponent(guestToken)}` : ""
+    fetch(`/api/checkout/bold/result?bold-order-id=${encodeURIComponent(reference)}${tokenQuery}`)
       .then(async (response) => (response.ok ? (await response.json()) as { paymentStatus?: string } : null))
       .then((result) => {
         if (!cancelled) setVerifiedStatus(result?.paymentStatus?.toLowerCase() ?? "unknown")
@@ -26,7 +28,7 @@ function CheckoutSuccessContent() {
         if (!cancelled) setVerifiedStatus("unknown")
       })
     return () => { cancelled = true }
-  }, [reference, validReference])
+  }, [guestToken, reference, validReference])
 
   const approved = status === "approved"
   const verifiedApproval = approved && verifiedStatus === "approved"

@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
 const BOLD_API_URL = "https://integrations.api.bold.co/online/link/v1"
 const BOLD_CHECKOUT_ORIGIN = "https://checkout.bold.co"
@@ -26,6 +26,24 @@ export type BoldButtonData = {
   identityKey: string
   integritySignature: string
   redirectionUrl: string
+}
+
+export type GuestCheckoutDetails = {
+  name: string
+  email: string
+  phone: string
+  address: string
+  city: string
+  state: string
+  zipCode: string
+}
+
+export function createGuestAccessToken() {
+  return randomBytes(32).toString("hex")
+}
+
+export function hashGuestAccessToken(token: string) {
+  return createHash("sha256").update(token, "utf8").digest("hex")
 }
 
 function requiredEnv(name: string) {

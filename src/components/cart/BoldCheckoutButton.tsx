@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { useCartStore } from "@/stores/cart-store"
+import type { GuestCheckoutDetails } from "@/lib/bold"
 
 const BOLD_LIBRARY_URL = "https://checkout.bold.co/library/boldPaymentButton.js"
 
-export function BoldCheckoutButton() {
+export function BoldCheckoutButton({ guestDetails }: { guestDetails?: GuestCheckoutDetails | null }) {
   const items = useCartStore((state) => state.items)
   const { data: session, status } = useSession()
   const { push } = useRouter()
@@ -17,6 +19,7 @@ export function BoldCheckoutButton() {
   const userId = session?.user?.id
   const itemsPayload = JSON.stringify(items.map((item) => ({ id: item.product.id, quantity: item.quantity })))
   const hasItems = itemsPayload !== "[]"
+  const guestPayload = guestDetails ? JSON.stringify(guestDetails) : ""
   const [buttonData, setButtonData] = useState<{
     orderId: string
     amount: number
@@ -29,7 +32,7 @@ export function BoldCheckoutButton() {
   const preparationStarted = useRef(false)
 
   useEffect(() => {
-    if (status !== "authenticated" || !userId || !hasItems || preparationStarted.current) return
+    if (!hasItems || (!userId && !guestDetails) || (status === "loading") || preparationStarted.current) return
     preparationStarted.current = true
     let cancelled = false
 
@@ -41,6 +44,7 @@ export function BoldCheckoutButton() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             items: JSON.parse(itemsPayload) as Array<{ id: string; quantity: number }>,
+            ...(guestDetails && !userId ? { guest: JSON.parse(guestPayload) as GuestCheckoutDetails } : {}),
           }),
         })
         const data = (await response.json()) as { orderId?: unknown; amount?: unknown; currency?: unknown; identityKey?: unknown; integritySignature?: unknown; redirectionUrl?: unknown; error?: unknown; code?: unknown }
@@ -63,10 +67,15 @@ export function BoldCheckoutButton() {
     return () => {
       cancelled = true
     }
-  }, [hasItems, itemsPayload, push, status, userId])
+  }, [guestDetails, guestPayload, hasItems, itemsPayload, push, status, userId])
 
   return (
     <div className="flex min-h-12 items-center justify-center">
+      {status !== "loading" && !userId && !guestDetails && (
+        <Link href="/checkout/guest" className="text-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+          Continuar como invitado
+        </Link>
+      )}
       {isLoading || isPreparing ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Cargando Bold" /> : null}
       {buttonData ? (
         <script

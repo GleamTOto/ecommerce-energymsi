@@ -1,15 +1,17 @@
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { auth, prisma, getBoldButtonConfiguration, createBoldIntegritySignature } = vi.hoisted(() => ({
+const { auth, prisma, getBoldButtonConfiguration, createBoldIntegritySignature, createGuestAccessToken, hashGuestAccessToken } = vi.hoisted(() => ({
   auth: vi.fn(),
   prisma: { product: { findMany: vi.fn() }, address: { findFirst: vi.fn(), delete: vi.fn() }, order: { delete: vi.fn() }, $transaction: vi.fn() },
   getBoldButtonConfiguration: vi.fn(() => ({ identityKey: "identity", redirectionUrl: "https://shop.example/result" })),
   createBoldIntegritySignature: vi.fn(() => "signature"),
+  createGuestAccessToken: vi.fn(() => "a".repeat(64)),
+  hashGuestAccessToken: vi.fn(() => "hashed-guest-token"),
 }))
 vi.mock("@/lib/auth", () => ({ auth }))
 vi.mock("@/lib/prisma", () => ({ prisma }))
-vi.mock("@/lib/bold", () => ({ getBoldButtonConfiguration, createBoldIntegritySignature }))
+vi.mock("@/lib/bold", () => ({ getBoldButtonConfiguration, createBoldIntegritySignature, createGuestAccessToken, hashGuestAccessToken }))
 import { POST } from "@/app/api/checkout/bold/button/route"
 
 const request = (body: unknown) => new NextRequest("http://localhost/api/checkout/bold/button", { method: "POST", body: JSON.stringify(body) })
@@ -42,6 +44,24 @@ describe("Bold preparation route", () => {
     prisma.product.findMany.mockResolvedValue([{ id: "p1", name: "GPU", price: 200_000, stock: 4 }])
     expect((await POST(request({ items: [{ id: "p1", quantity: 1 }] }))).status).toBe(200)
     expect(prisma.$transaction).toHaveBeenCalledOnce()
+  })
+  it("prepares a guest payment with a private return token", async () => {
+    auth.mockResolvedValueOnce(null)
+    const response = await POST(request({
+      items: [{ id: "p1", quantity: 1 }],
+      guest: {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        phone: "3001234567",
+        address: "Calle 1 # 2-3",
+        city: "Bogota",
+        state: "Cundinamarca",
+        zipCode: "110111",
+      },
+    }))
+    expect(response.status).toBe(200)
+    expect((await response.json()).redirectionUrl).toContain("guest-token=")
+    expect(hashGuestAccessToken).toHaveBeenCalledWith("a".repeat(64))
   })
   it("cleans up the pending order when provider configuration fails", async () => {
     getBoldButtonConfiguration.mockImplementationOnce(() => { throw new Error("missing") })
